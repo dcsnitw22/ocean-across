@@ -1,0 +1,95 @@
+# ─────────────────────────────────────────────────────────────────────────────
+# .github/workflows/terraform.yml
+#
+# Terraform plan on every PR, apply on merge to main.
+# Uses OIDC — no long-lived AWS credentials stored as GitHub secrets.
+# ─────────────────────────────────────────────────────────────────────────────
+
+name: Terraform Plan / Apply
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - "terraform/**"
+  push:
+    branches: [main]
+    paths:
+      - "terraform/**"
+
+permissions:
+  id-token:      write
+  contents:      read
+  pull-requests: write   # Allow posting plan output as PR comment
+
+env:
+  AWS_REGION:          eu-west-2
+  TF_WORKING_DIR:      terraform
+  TF_VAR_FILE:         environments/dev/dev.tfvars
+  TF_VERSION:          "1.7.0"
+
+jobs:
+  terraform:
+    name: Terraform ${{ github.event_name == 'push' && 'Apply' || 'Plan' }}
+    runs-on: ubuntu-latest
+    environment: ${{ github.event_name == 'push' && 'production' || '' }}
+
+    defaults:
+      run:
+        working-directory: ${{ env.TF_WORKING_DIR }}
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Configure AWS credentials via OIDC
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume:    ${{ secrets.AWS_ROLE_ARN }}
+          aws-region:        ${{ env.AWS_REGION }}
+          role-session-name: Terraform-${{ github.run_id }}
+
+      - name: Setup Terraform
+        uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: ${{ env.TF_VERSION }}
+
+      - name: Terraform Init
+        run: terraform init -input=false
+
+      - name: Terraform Format Check
+        run: terraform fmt -check -recursive
+        continue-on-error: true
+
+      - name: Terraform Validate
+        run: terraform validate
+
+      - name: Terraform Plan
+        id: plan
+        run: |
+          terraform plan \
+            -var-file="${{ env.TF_VAR_FILE }}" \
+            -var="aws_account_id=${{ secrets.AWS_ACCOUNT_ID }}" \
+            -var="db_password_secret_arn=${{ secrets.DB_SECRET_ARN }}" \
+            -out=tfplan \
+            -no-color \
+            -input=false 2>&1 | tee plan_output.txt
+
+      - name: Post plan as PR comment
+        if: github.event_name == 'pull_request'
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const fs   = require('fs');
+            const plan = fs.readFileSync('terraform/plan_output.txt', 'utf8');
+            const body = `## Terraform Plan\n\`\`\`hcl\n${plan.slice(0, 60000)}\n\`\`\``;
+            github.rest.issues.createComment({
+              issue_number: context.issue.number,
+              owner:        context.repo.owner,
+              repo:         context.repo.repo,
+              body,
+            });
+
+      - name: Terraform Apply
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        run: terraform apply -auto-approve -input=false tfplan

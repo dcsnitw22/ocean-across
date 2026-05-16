@@ -1,0 +1,15 @@
+{
+  "name": "oceans-across-payroll-service",
+  "version": "1.0.0",
+  "description": "Oceans Across Payroll Platform — tenant portal backend service",
+  "main": "src/index.js",
+  "scripts": {
+    "start": "node src/index.js",
+    "test": "node --test src/__tests__/*.test.js"
+  },
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "license": "UNLICENSED",
+  "private": true
+}

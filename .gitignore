@@ -1,0 +1,33 @@
+# Terraform
+.terraform/
+.terraform.lock.hcl
+*.tfstate
+*.tfstate.backup
+*.tfplan
+tfplan
+plan_output.txt
+*.tfvars
+!environments/dev/dev.tfvars.example
+
+# Secrets — never commit
+*.pem
+*.key
+*.env
+.env*
+secrets/
+
+# Node
+node_modules/
+npm-debug.log*
+
+# Docker
+docker/src/__tests__/coverage/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# IDE
+.vscode/
+.idea/
+*.swp

@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Oceans Across — AWS Architecture Diagram</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'Segoe UI', Arial, sans-serif; background: #0f1117; display: flex; flex-direction: column; align-items: center; padding: 32px 16px; min-height: 100vh; }
+  h1 { color: #e2e8f0; font-size: 22px; font-weight: 700; margin-bottom: 6px; letter-spacing: 0.5px; }
+  .subtitle { color: #718096; font-size: 13px; margin-bottom: 28px; }
+  .diagram-wrap { background: #1a1f2e; border: 1px solid #2d3748; border-radius: 16px; padding: 28px; width: 100%; max-width: 1100px; overflow-x: auto; }
+  svg text { font-family: 'Segoe UI', Arial, sans-serif; }
+
+  .legend { display: flex; flex-wrap: wrap; gap: 16px; margin-top: 24px; justify-content: center; }
+  .legend-item { display: flex; align-items: center; gap: 8px; color: #a0aec0; font-size: 12px; }
+  .legend-dot { width: 12px; height: 12px; border-radius: 3px; flex-shrink: 0; }
+</style>
+</head>
+<body>
+<h1>Oceans Across Payroll Platform — AWS Infrastructure Architecture</h1>
+<p class="subtitle">Region: eu-west-2 (London) · UK GDPR Compliant · All resources Free-Tier eligible</p>
+
+<div class="diagram-wrap">
+<svg viewBox="0 0 1060 760" xmlns="http://www.w3.org/2000/svg" style="width:100%;height:auto;">
+  <defs>
+    <marker id="arrow" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto">
+      <path d="M0,0 L0,6 L8,3 z" fill="#4a5568"/>
+    </marker>
+    <marker id="arrow-blue" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto">
+      <path d="M0,0 L0,6 L8,3 z" fill="#63b3ed"/>
+    </marker>
+    <marker id="arrow-green" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto">
+      <path d="M0,0 L0,6 L8,3 z" fill="#68d391"/>
+    </marker>
+    <marker id="arrow-orange" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto">
+      <path d="M0,0 L0,6 L8,3 z" fill="#f6ad55"/>
+    </marker>
+    <filter id="shadow" x="-10%" y="-10%" width="120%" height="120%">
+      <feDropShadow dx="0" dy="2" stdDeviation="3" flood-color="#000" flood-opacity="0.4"/>
+    </filter>
+  </defs>
+
+  <!-- ── Background: VPC ─────────────────────────────────────────── -->
+  <rect x="30" y="100" width="760" height="610" rx="14" fill="#1e2533" stroke="#3182ce" stroke-width="1.5" stroke-dasharray="8,4"/>
+  <text x="46" y="122" fill="#3182ce" font-size="11" font-weight="700">VPC: 10.0.0.0/16  ·  eu-west-2  (London)</text>
+
+  <!-- ── Public Subnets row ────────────────────────────────────────── -->
+  <rect x="50" y="134" width="720" height="110" rx="10" fill="#1a3a4a" stroke="#2b6cb0" stroke-width="1" stroke-dasharray="5,3"/>
+  <text x="66" y="153" fill="#63b3ed" font-size="10" font-weight="600">PUBLIC SUBNETS (10.0.1.0/24  ·  10.0.2.0/24)  —  eu-west-2a / eu-west-2b</text>
+
+  <!-- Internet Gateway -->
+  <rect x="66" y="162" width="120" height="62" rx="8" fill="#2a4365" stroke="#3182ce" stroke-width="1.2" filter="url(#shadow)"/>
+  <text x="126" y="185" fill="#90cdf4" font-size="10" font-weight="700" text-anchor="middle">Internet</text>
+  <text x="126" y="199" fill="#90cdf4" font-size="10" font-weight="700" text-anchor="middle">Gateway</text>
+  <text x="126" y="213" fill="#63b3ed" font-size="9" text-anchor="middle">IGW</text>
+
+  <!-- NAT Gateway -->
+  <rect x="216" y="162" width="120" height="62" rx="8" fill="#2a4365" stroke="#3182ce" stroke-width="1.2" filter="url(#shadow)"/>
+  <text x="276" y="185" fill="#90cdf4" font-size="10" font-weight="700" text-anchor="middle">NAT</text>
+  <text x="276" y="199" fill="#90cdf4" font-size="10" font-weight="700" text-anchor="middle">Gateway</text>
+  <text x="276" y="213" fill="#63b3ed" font-size="9" text-anchor="middle">Elastic IP</text>
+
+  <!-- ALB -->
+  <rect x="366" y="162" width="180" height="62" rx="8" fill="#2a4365" stroke="#3182ce" stroke-width="1.2" filter="url(#shadow)"/>
+  <text x="456" y="182" fill="#90cdf4" font-size="10" font-weight="700" text-anchor="middle">Application Load Balancer</text>
+  <text x="456" y="196" fill="#63b3ed" font-size="9" text-anchor="middle">HTTPS only (port 443)</text>
+  <text x="456" y="210" fill="#4a90d9" font-size="9" text-anchor="middle">Routes by hostname / path</text>
+
+  <!-- ── Private Subnets area ──────────────────────────────────────── -->
+  <rect x="50" y="264" width="720" height="290" rx="10" fill="#1a2a1a" stroke="#276749" stroke-width="1" stroke-dasharray="5,3"/>
+  <text x="66" y="282" fill="#68d391" font-size="10" font-weight="600">PRIVATE SUBNETS (10.0.10.0/24  ·  10.0.11.0/24)  —  eu-west-2a / eu-west-2b  ·  No direct internet route</text>
+
+  <!-- EC2 Company -->
+  <rect x="66" y="294" width="200" height="100" rx="9" fill="#1a3a2a" stroke="#38a169" stroke-width="1.5" filter="url(#shadow)"/>
+  <text x="166" y="314" fill="#f0fff4" font-size="11" font-weight="700" text-anchor="middle">EC2: Company Portal</text>
+  <text x="166" y="330" fill="#9ae6b4" font-size="9" text-anchor="middle">t3.micro  ·  Port 8080</text>
+  <text x="166" y="344" fill="#68d391" font-size="9" text-anchor="middle">IAM: company-role</text>
+  <text x="166" y="357" fill="#68d391" font-size="9" text-anchor="middle">SG: company-sg</text>
+  <text x="166" y="370" fill="#4a9e6a" font-size="9" text-anchor="middle">S3 prefix: company/*</text>
+  <text x="166" y="383" fill="#4a9e6a" font-size="9" text-anchor="middle">IMDSv2  ·  EBS encrypted</text>
+
+  <!-- EC2 Bureau -->
+  <rect x="296" y="294" width="200" height="100" rx="9" fill="#3a2a1a" stroke="#d69e2e" stroke-width="1.5" filter="url(#shadow)"/>
+  <text x="396" y="314" fill="#fffff0" font-size="11" font-weight="700" text-anchor="middle">EC2: Bureau Portal</text>
+  <text x="396" y="330" fill="#faf089" font-size="9" text-anchor="middle">t3.micro  ·  Port 8081</text>
+  <text x="396" y="344" fill="#f6e05e" font-size="9" text-anchor="middle">IAM: bureau-role</text>
+  <text x="396" y="357" fill="#f6e05e" font-size="9" text-anchor="middle">SG: bureau-sg</text>
+  <text x="396" y="370" fill="#c09a2a" font-size="9" text-anchor="middle">S3 prefix: bureau/*</text>
+  <text x="396" y="383" fill="#c09a2a" font-size="9" text-anchor="middle">IMDSv2  ·  EBS encrypted</text>
+
+  <!-- EC2 Employee -->
+  <rect x="526" y="294" width="200" height="100" rx="9" fill="#2a1a3a" stroke="#805ad5" stroke-width="1.5" filter="url(#shadow)"/>
+  <text x="626" y="314" fill="#faf5ff" font-size="11" font-weight="700" text-anchor="middle">EC2: Employee Portal</text>
+  <text x="626" y="330" fill="#d6bcfa" font-size="9" text-anchor="middle">t3.micro  ·  Port 8082</text>
+  <text x="626" y="344" fill="#b794f4" font-size="9" text-anchor="middle">IAM: employee-role</text>
+  <text x="626" y="357" fill="#b794f4" font-size="9" text-anchor="middle">SG: employee-sg</text>
+  <text x="626" y="370" fill="#7c5eb8" font-size="9" text-anchor="middle">S3 prefix: employee/* (R/O)</text>
+  <text x="626" y="383" fill="#7c5eb8" font-size="9" text-anchor="middle">IMDSv2  ·  EBS encrypted</text>
+
+  <!-- RDS -->
+  <rect x="196" y="420" width="360" height="116" rx="9" fill="#2a1a1a" stroke="#e53e3e" stroke-width="1.5" filter="url(#shadow)"/>
+  <text x="376" y="442" fill="#fff5f5" font-size="11" font-weight="700" text-anchor="middle">RDS PostgreSQL 15  ·  db.t3.micro</text>
+  <text x="376" y="458" fill="#fc8181" font-size="9" text-anchor="middle">Private subnet only  ·  publicly_accessible = false</text>
+  <text x="376" y="472" fill="#fc8181" font-size="9" text-anchor="middle">storage_encrypted = true  ·  rds.force_ssl = 1</text>
+  <text x="376" y="486" fill="#f56565" font-size="9" text-anchor="middle">Schema-per-tenant isolation</text>
+  <text x="376" y="500" fill="#c53030" font-size="9" text-anchor="middle">company_{id} / bureau_{id} / employee_{id}</text>
+  <text x="376" y="514" fill="#c53030" font-size="9" text-anchor="middle">7-day automated backups  ·  Connection logging</text>
+  <text x="376" y="528" fill="#c53030" font-size="9" text-anchor="middle">SG: rds-sg  (accepts only from tenant SGs)</text>
+
+  <!-- ── S3 (outside VPC) ─────────────────────────────────────────── -->
+  <rect x="820" y="134" width="210" height="240" rx="10" fill="#1a2a3a" stroke="#2b6cb0" stroke-width="1.5" filter="url(#shadow)"/>
+  <text x="925" y="156" fill="#90cdf4" font-size="11" font-weight="700" text-anchor="middle">S3 Bucket</text>
+  <text x="925" y="170" fill="#63b3ed" font-size="9" text-anchor="middle">oceans-across-payroll-docs</text>
+
+  <!-- S3 prefix blocks -->
+  <rect x="836" y="182" width="178" height="36" rx="5" fill="#1a3a2a" stroke="#38a169" stroke-width="1"/>
+  <text x="925" y="197" fill="#9ae6b4" font-size="9" text-anchor="middle">company/{tenant_id}/*</text>
+  <text x="925" y="210" fill="#68d391" font-size="8" text-anchor="middle">Company IAM role only</text>
+
+  <rect x="836" y="224" width="178" height="36" rx="5" fill="#3a2a1a" stroke="#d69e2e" stroke-width="1"/>
+  <text x="925" y="239" fill="#faf089" font-size="9" text-anchor="middle">bureau/{tenant_id}/*</text>
+  <text x="925" y="252" fill="#f6e05e" font-size="8" text-anchor="middle">Bureau IAM role only</text>
+
+  <rect x="836" y="266" width="178" height="36" rx="5" fill="#2a1a3a" stroke="#805ad5" stroke-width="1"/>
+  <text x="925" y="281" fill="#d6bcfa" font-size="9" text-anchor="middle">employee/{emp_id}/*</text>
+  <text x="925" y="294" fill="#b794f4" font-size="8" text-anchor="middle">Employee role — read-only</text>
+
+  <text x="925" y="318" fill="#4a90d9" font-size="8" text-anchor="middle">Versioning enabled</text>
+  <text x="925" y="330" fill="#4a90d9" font-size="8" text-anchor="middle">AES-256 SSE · HTTPS only</text>
+  <text x="925" y="342" fill="#4a90d9" font-size="8" text-anchor="middle">Lifecycle → Glacier 90d</text>
+  <text x="925" y="354" fill="#4a90d9" font-size="8" text-anchor="middle">Retain 6 yrs (HMRC)</text>
+  <text x="925" y="366" fill="#4a90d9" font-size="8" text-anchor="middle">Access logs → audit bucket</text>
+
+  <!-- ── Secrets Manager ─────────────────────────────────────────────── -->
+  <rect x="820" y="392" width="210" height="108" rx="10" fill="#1a1a2a" stroke="#553c9a" stroke-width="1.5" filter="url(#shadow)"/>
+  <text x="925" y="412" fill="#d6bcfa" font-size="11" font-weight="700" text-anchor="middle">Secrets Manager</text>
+  <text x="925" y="428" fill="#b794f4" font-size="8.5" text-anchor="middle">oceans-across/shared/db-master</text>
+  <text x="925" y="441" fill="#b794f4" font-size="8.5" text-anchor="middle">oceans-across/company/db-password</text>
+  <text x="925" y="454" fill="#b794f4" font-size="8.5" text-anchor="middle">oceans-across/bureau/db-password</text>
+  <text x="925" y="467" fill="#b794f4" font-size="8.5" text-anchor="middle">oceans-across/*/jwt-signing-key</text>
+  <text x="925" y="480" fill="#6b46c1" font-size="8" text-anchor="middle">KMS encrypted · No hardcoded creds</text>
+  <text x="925" y="493" fill="#6b46c1" font-size="8" text-anchor="middle">Fetched at runtime by EC2 IAM role</text>
+
+  <!-- ── CloudWatch ─────────────────────────────────────────────────── -->
+  <rect x="820" y="516" width="210" height="108" rx="10" fill="#1a2a1a" stroke="#2f855a" stroke-width="1.5" filter="url(#shadow)"/>
+  <text x="925" y="536" fill="#9ae6b4" font-size="11" font-weight="700" text-anchor="middle">CloudWatch</text>
+  <text x="925" y="552" fill="#68d391" font-size="8.5" text-anchor="middle">Alarms: CPU > 80%, RDS conns > 80</text>
+  <text x="925" y="565" fill="#68d391" font-size="8.5" text-anchor="middle">Log groups per tenant (365d)</text>
+  <text x="925" y="578" fill="#68d391" font-size="8.5" text-anchor="middle">RDS connection logs</text>
+  <text x="925" y="591" fill="#38a169" font-size="8.5" text-anchor="middle">SNS → email (critical alerts)</text>
+  <text x="925" y="604" fill="#38a169" font-size="8.5" text-anchor="middle">Config rule: rds-not-public</text>
+  <text x="925" y="617" fill="#276749" font-size="8" text-anchor="middle">EventBridge → SNS on breach</text>
+
+  <!-- ── Internet cloud ─────────────────────────────────────────────── -->
+  <ellipse cx="196" cy="56" rx="90" ry="30" fill="#1a2535" stroke="#4a5568" stroke-width="1.5"/>
+  <text x="196" y="52" fill="#a0aec0" font-size="11" font-weight="700" text-anchor="middle">INTERNET</text>
+  <text x="196" y="66" fill="#718096" font-size="9" text-anchor="middle">HTTPS only (443)</text>
+
+  <!-- GitHub Actions cloud -->
+  <ellipse cx="860" cy="56" rx="90" ry="30" fill="#1a2535" stroke="#4a5568" stroke-width="1.5"/>
+  <text x="860" y="52" fill="#a0aec0" font-size="11" font-weight="700" text-anchor="middle">GitHub Actions</text>
+  <text x="860" y="66" fill="#718096" font-size="9" text-anchor="middle">OIDC → AWS role</text>
+
+  <!-- ── NACL labels ────────────────────────────────────────────────── -->
+  <rect x="50" y="246" width="720" height="16" rx="4" fill="#2d3748" opacity="0.7"/>
+  <text x="410" y="258" fill="#a0aec0" font-size="9" text-anchor="middle" font-style="italic">NACLs: stateless deny-all with explicit allowlist  ·  Defence-in-depth layer</text>
+
+  <!-- ── ARROWS ─────────────────────────────────────────────────────── -->
+
+  <!-- Internet → IGW -->
+  <line x1="196" y1="86" x2="196" y2="162" stroke="#4a5568" stroke-width="1.5" marker-end="url(#arrow)"/>
+
+  <!-- Internet → ALB -->
+  <line x1="240" y1="62" x2="456" y2="86" stroke="#63b3ed" stroke-width="1.5" stroke-dasharray="4,3" marker-end="url(#arrow-blue)"/>
+
+  <!-- ALB → EC2 instances (HTTPS) -->
+  <line x1="420" y1="224" x2="200" y2="294" stroke="#63b3ed" stroke-width="1.3" stroke-dasharray="4,3" marker-end="url(#arrow-blue)"/>
+  <line x1="456" y1="224" x2="396" y2="294" stroke="#63b3ed" stroke-width="1.3" stroke-dasharray="4,3" marker-end="url(#arrow-blue)"/>
+  <line x1="490" y1="224" x2="590" y2="294" stroke="#63b3ed" stroke-width="1.3" stroke-dasharray="4,3" marker-end="url(#arrow-blue)"/>
+
+  <!-- EC2 → RDS -->
+  <line x1="166" y1="394" x2="260" y2="420" stroke="#fc8181" stroke-width="1.3" marker-end="url(#arrow)"/>
+  <line x1="396" y1="394" x2="376" y2="420" stroke="#fc8181" stroke-width="1.3" marker-end="url(#arrow)"/>
+  <line x1="626" y1="394" x2="500" y2="420" stroke="#fc8181" stroke-width="1.3" marker-end="url(#arrow)"/>
+
+  <!-- Private subnets → NAT (outbound) -->
+  <line x1="276" y1="264" x2="276" y2="224" stroke="#68d391" stroke-width="1.2" stroke-dasharray="3,3" marker-end="url(#arrow-green)"/>
+
+  <!-- EC2 → Secrets Manager -->
+  <line x1="726" y1="330" x2="820" y2="440" stroke="#b794f4" stroke-width="1.2" stroke-dasharray="4,2" marker-end="url(#arrow)"/>
+
+  <!-- EC2 → S3 -->
+  <line x1="726" y1="300" x2="820" y2="260" stroke="#68d391" stroke-width="1.2" stroke-dasharray="4,2" marker-end="url(#arrow-green)"/>
+
+  <!-- EC2 → CloudWatch -->
+  <line x1="726" y1="360" x2="820" y2="570" stroke="#68d391" stroke-width="1.2" stroke-dasharray="4,2" marker-end="url(#arrow-green)"/>
+
+  <!-- GitHub Actions → EC2 (SSM) -->
+  <line x1="820" y1="62" x2="726" y2="320" stroke="#f6ad55" stroke-width="1.3" stroke-dasharray="5,3" marker-end="url(#arrow-orange)"/>
+
+  <!-- ── Security enforcement labels ────────────────────────────────── -->
+  <rect x="50" y="640" width="720" height="60" rx="8" fill="#1a1f2e" stroke="#2d3748" stroke-width="1"/>
+  <text x="410" y="660" fill="#e2e8f0" font-size="10" font-weight="700" text-anchor="middle">Two-Layer Security Enforcement (both must allow for access to be granted)</text>
+  <text x="410" y="676" fill="#a0aec0" font-size="9" text-anchor="middle">Layer 1 (App): JWT tenant_id claim sets PostgreSQL search_path → all queries auto-scoped to tenant schema</text>
+  <text x="410" y="690" fill="#a0aec0" font-size="9" text-anchor="middle">Layer 2 (Infra): IAM role explicit Deny + S3 bucket policy explicit Deny on cross-tenant prefixes — independent of app logic</text>
+</svg>
+</div>
+
+<div class="legend">
+  <div class="legend-item"><div class="legend-dot" style="background:#3182ce"></div>Public / Internet-facing</div>
+  <div class="legend-item"><div class="legend-dot" style="background:#38a169"></div>Company Tenant</div>
+  <div class="legend-item"><div class="legend-dot" style="background:#d69e2e"></div>Bureau Tenant</div>
+  <div class="legend-item"><div class="legend-dot" style="background:#805ad5"></div>Employee Tenant</div>
+  <div class="legend-item"><div class="legend-dot" style="background:#e53e3e"></div>Database (RDS)</div>
+  <div class="legend-item"><div class="legend-dot" style="background:#553c9a"></div>Secrets Manager</div>
+  <div class="legend-item"><div class="legend-dot" style="background:#2f855a"></div>Monitoring (CloudWatch)</div>
+</div>
+
+</body>
+</html>
